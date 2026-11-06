@@ -1,5 +1,6 @@
 -- Freewood-Class: Reiter "Klassen"
--- Links die Klassen, oben Unterreiter (Makros, Pet-Regler), darunter die Makrokarten mit "Ins Makrobuch" und "Text zeigen".
+-- Links die Klassen, oben Unterreiter (Makros, Pet-Regler), rechts Neues Makro und Sprache der Zaubernamen,
+-- darunter die Makrokarten mit "Ins Makrobuch", "Text zeigen", "Bearbeiten" (und Zuruecksetzen / Loeschen).
 
 local ADDON, NS = ...
 
@@ -18,6 +19,20 @@ local CHARS_PER_LINE = 80
 
 local function Say(text)
     DEFAULT_CHAT_FRAME:AddMessage("|cffc89b3cFreewood Klassen|r " .. tostring(text))
+end
+
+local function SetupEdit(edit, multiline)
+    edit:SetAutoFocus(false)
+    if multiline then
+        edit:SetMultiLine(true)
+    end
+    if not edit:SetFont(UI.GetFontPath("body"), 12, "") then
+        edit:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+    end
+    edit:SetTextColor(UI.Color("text"))
+    edit:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+    end)
 end
 
 ------------------------------------------------------------------------
@@ -44,15 +59,10 @@ local function ShowText(macro)
         box:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -52)
         box:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -12, 48)
         local edit = CreateFrame("EditBox", nil, box)
-        edit:SetMultiLine(true)
-        edit:SetAutoFocus(false)
+        SetupEdit(edit, true)
         edit:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -8)
         edit:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -8, 8)
-        edit:SetMaxLetters(300)
-        if not edit:SetFont(UI.GetFontPath("body"), 12, "") then
-            edit:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
-        end
-        edit:SetTextColor(UI.Color("text"))
+        edit:SetMaxLetters(400)
         edit:SetScript("OnEscapePressed", function()
             popup:Hide()
         end)
@@ -80,6 +90,153 @@ local function ShowText(macro)
 end
 
 ------------------------------------------------------------------------
+-- Editor: neues Makro oder Text eines vorhandenen aendern
+------------------------------------------------------------------------
+
+local editor
+
+local function UpdateCounter()
+    local n = #(editor.body:GetText() or "")
+    editor.counter:SetText(string.format(FW.L.CLASS_COUNTER, n))
+    editor.counter:SetTextColor(UI.Color(n > Class.MAX_BODY and "danger" or "textDim"))
+end
+
+local function Labeled(parent, text, anchorTo, gap)
+    local label = UI.CreateLabel(parent, text, { size = 11, color = "textDim" })
+    label:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, -gap)
+    return label
+end
+
+local function CreateEditor()
+    local L = FW.L
+    editor = UI.CreatePanel(UIParent, "bgDeep", "gold")
+    editor:SetFrameStrata("FULLSCREEN_DIALOG")
+    editor:SetSize(580, 370)
+    editor:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
+    editor:SetClampedToScreen(true)
+    editor:EnableMouse(true)
+
+    editor.title = UI.CreateLabel(editor, "", { font = "heading", size = 14, color = "goldLight" })
+    editor.title:SetPoint("TOPLEFT", editor, "TOPLEFT", 12, -10)
+
+    editor.nameLabel = UI.CreateLabel(editor, L.CLASS_FIELD_NAME, { size = 11, color = "textDim" })
+    editor.nameLabel:SetPoint("TOPLEFT", editor.title, "BOTTOMLEFT", 0, -10)
+    local nameBox = UI.CreatePanel(editor, "card", "bronze")
+    nameBox:SetPoint("TOPLEFT", editor.nameLabel, "BOTTOMLEFT", 0, -3)
+    nameBox:SetSize(260, 26)
+    editor.name = CreateFrame("EditBox", nil, nameBox)
+    SetupEdit(editor.name, false)
+    editor.name:SetPoint("TOPLEFT", nameBox, "TOPLEFT", 8, -2)
+    editor.name:SetPoint("BOTTOMRIGHT", nameBox, "BOTTOMRIGHT", -8, 2)
+    editor.name:SetMaxLetters(Class.MAX_NAME)
+    editor.nameBox = nameBox
+
+    editor.titleLabel = UI.CreateLabel(editor, L.CLASS_FIELD_TITLE, { size = 11, color = "textDim" })
+    editor.titleLabel:SetPoint("TOPLEFT", nameBox, "BOTTOMLEFT", 0, -8)
+    local titleBox = UI.CreatePanel(editor, "card", "bronze")
+    titleBox:SetPoint("TOPLEFT", editor.titleLabel, "BOTTOMLEFT", 0, -3)
+    titleBox:SetPoint("TOPRIGHT", editor, "TOPRIGHT", -12, 0)
+    titleBox:SetHeight(26)
+    editor.titleEdit = CreateFrame("EditBox", nil, titleBox)
+    SetupEdit(editor.titleEdit, false)
+    editor.titleEdit:SetPoint("TOPLEFT", titleBox, "TOPLEFT", 8, -2)
+    editor.titleEdit:SetPoint("BOTTOMRIGHT", titleBox, "BOTTOMRIGHT", -8, 2)
+    editor.titleEdit:SetMaxLetters(80)
+    editor.titleBox = titleBox
+
+    editor.bodyLabel = UI.CreateLabel(editor, L.CLASS_FIELD_BODY, { size = 11, color = "textDim" })
+    editor.bodyLabel:SetPoint("TOPLEFT", titleBox, "BOTTOMLEFT", 0, -8)
+    local bodyBox = UI.CreatePanel(editor, "card", "bronze")
+    bodyBox:SetPoint("TOPLEFT", editor.bodyLabel, "BOTTOMLEFT", 0, -3)
+    bodyBox:SetPoint("BOTTOMRIGHT", editor, "BOTTOMRIGHT", -12, 50)
+    editor.body = CreateFrame("EditBox", nil, bodyBox)
+    SetupEdit(editor.body, true)
+    editor.body:SetPoint("TOPLEFT", bodyBox, "TOPLEFT", 8, -8)
+    editor.body:SetPoint("BOTTOMRIGHT", bodyBox, "BOTTOMRIGHT", -8, 8)
+    editor.body:SetMaxLetters(400)
+    editor.body:SetScript("OnTextChanged", UpdateCounter)
+
+    editor.counter = UI.CreateLabel(editor, "", { size = 11, color = "textDim" })
+    editor.counter:SetPoint("BOTTOMLEFT", editor, "BOTTOMLEFT", 14, 22)
+    editor.error = UI.CreateLabel(editor, "", { size = 11, color = "danger" })
+    editor.error:SetPoint("BOTTOMLEFT", editor, "BOTTOMLEFT", 90, 22)
+
+    editor.save = UI.CreateButton(editor, L.CLASS_SAVE, 110, BTN_H, function()
+        editor.onSave()
+    end, "primary")
+    editor.save:SetPoint("BOTTOMRIGHT", editor, "BOTTOMRIGHT", -12, 12)
+    editor.cancel = UI.CreateButton(editor, L.CLASS_CANCEL, 110, BTN_H, function()
+        editor:Hide()
+    end, "default")
+    editor.cancel:SetPoint("RIGHT", editor.save, "LEFT", -6, 0)
+    editor:Hide()
+end
+
+-- mode "new": neues Makro fuer token; mode "edit": entry (fertig oder eigen) aendern
+local function OpenEditor(mode, token, entry, onDone)
+    if not editor then
+        CreateEditor()
+    end
+    local L = FW.L
+    editor.error:SetText("")
+    if mode == "new" then
+        editor.title:SetText(L.CLASS_EDIT_NEW .. "  |  " .. Class.ClassName(token))
+        editor.name:SetText("")
+        editor.titleEdit:SetText("")
+        editor.body:SetText("#showtooltip\n")
+        editor.nameLabel:Show()
+        editor.nameBox:Show()
+        editor.titleLabel:Show()
+        editor.titleBox:Show()
+    else
+        editor.title:SetText(L.CLASS_EDIT_OLD .. "  |  " .. entry.t)
+        editor.name:SetText(entry.n)
+        editor.titleEdit:SetText(entry.t)
+        editor.body:SetText(entry.b)
+        editor.nameLabel:Hide()
+        editor.nameBox:Hide()
+        if entry.kind == "custom" then
+            editor.titleLabel:Show()
+            editor.titleBox:Show()
+        else
+            editor.titleLabel:Hide()
+            editor.titleBox:Hide()
+        end
+    end
+    editor.onSave = function()
+        local body = editor.body:GetText() or ""
+        local err
+        if mode == "new" then
+            local name = strtrim(editor.name:GetText() or "")
+            err = Class:Validate(token, name, body, nil, true)
+            if not err then
+                Class:AddCustom(token, name, strtrim(editor.titleEdit:GetText() or ""), body)
+            end
+        elseif entry.kind == "custom" then
+            err = Class:Validate(token, entry.n, body, entry.index, false)
+            if not err then
+                Class:UpdateCustom(token, entry.index, strtrim(editor.titleEdit:GetText() or ""), body)
+            end
+        else
+            err = Class:Validate(token, entry.n, body, nil, false)
+            if not err then
+                Class:SaveEdit(entry, body)
+            end
+        end
+        if err then
+            editor.error:SetText(err)
+            return
+        end
+        editor:Hide()
+        Say(L.CLASS_SAVED)
+        onDone()
+    end
+    UpdateCounter()
+    editor:Show()
+    editor.body:SetFocus()
+end
+
+------------------------------------------------------------------------
 -- Makrokarte
 ------------------------------------------------------------------------
 
@@ -100,9 +257,12 @@ local function CreateCard(parent)
 
     card.title = UI.CreateLabel(card, "", { font = "heading", size = 13, color = "goldLight" })
     card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -8)
-    card.title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -8)
     card.title:SetHeight(18)
     card.title:SetWordWrap(false)
+    card.tag = UI.CreateLabel(card, "", { size = 11, color = "textDim", justify = "RIGHT" })
+    card.tag:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -8)
+    card.tag:SetHeight(18)
+    card.title:SetPoint("RIGHT", card.tag, "LEFT", -8, 0)
 
     card.desc = UI.CreateLabel(card, "", { size = 11, color = "textDim", justifyV = "TOP" })
     card.desc:SetWordWrap(true)
@@ -115,16 +275,28 @@ local function CreateCard(parent)
     card.nameLabel = UI.CreateLabel(card, "", { size = 11, color = "textDim" })
 
     card.copy = UI.CreateButton(card, "", 190, BTN_H, nil, "primary")
-    card.show = UI.CreateButton(card, FW.L.CLASS_SHOW_TEXT, 110, BTN_H, nil, "default")
+    card.show = UI.CreateButton(card, FW.L.CLASS_SHOW_TEXT, 100, BTN_H, nil, "default")
+    card.edit = UI.CreateButton(card, FW.L.CLASS_EDIT, 100, BTN_H, nil, "default")
+    card.extra = UI.CreateButton(card, "", 110, BTN_H, nil, "ghost")
     return card
 end
 
-local function FillCard(card, macro, y, canCopy, onChanged)
+-- Fuellt eine Karte; gibt ihre Hoehe zurueck. ctx: { token, canCopy, refresh, relabel }
+local function FillCard(card, macro, y, ctx)
     local L = FW.L
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", card:GetParent(), "TOPLEFT", 0, -y)
     card:SetPoint("TOPRIGHT", card:GetParent(), "TOPRIGHT", 0, -y)
     card.title:SetText(macro.t)
+    if macro.kind == "custom" then
+        card.tag:SetText(L.CLASS_TAG_OWN)
+        card.tag:SetTextColor(UI.Color("goldLight"))
+    elseif macro.edited then
+        card.tag:SetText(L.CLASS_TAG_EDITED)
+        card.tag:SetTextColor(UI.Color("goldLight"))
+    else
+        card.tag:SetText("")
+    end
 
     local h = 8 + 20
     if macro.d and macro.d ~= "" then
@@ -155,19 +327,52 @@ local function FillCard(card, macro, y, canCopy, onChanged)
 
     card.nameLabel:ClearAllPoints()
     card.nameLabel:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -(h + 7))
-    card.nameLabel:SetText(string.format(L.CLASS_MACRO_NAME, macro.n))
+    local nameText = string.format(L.CLASS_MACRO_NAME, macro.n)
+    if #macro.b > Class.MAX_BODY then
+        nameText = nameText .. "  |  " .. string.format(L.CLASS_ERR_LONG, #macro.b, Class.MAX_BODY)
+    end
+    card.nameLabel:SetText(nameText)
 
+    -- Knoepfe von rechts: Text zeigen, Bearbeiten, Zuruecksetzen/Loeschen, Ins Makrobuch
     card.show:ClearAllPoints()
     card.show:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -h)
     card.show:SetScript("OnClick", function()
         ShowText(macro)
     end)
+    card.edit:ClearAllPoints()
+    card.edit:SetPoint("RIGHT", card.show, "LEFT", -6, 0)
+    card.edit:SetScript("OnClick", function()
+        OpenEditor("edit", ctx.token, macro, ctx.refresh)
+    end)
+    card.extra:ClearAllPoints()
+    card.extra:SetPoint("RIGHT", card.edit, "LEFT", -6, 0)
+    local prev = card.extra
+    if macro.kind == "custom" then
+        card.extra:SetLabel(L.CLASS_DELETE)
+        card.extra:SetScript("OnClick", function()
+            Class:DeleteCustom(ctx.token, macro.index)
+            Say(L.CLASS_DELETED)
+            ctx.refresh()
+        end)
+        card.extra:Show()
+    elseif macro.edited then
+        card.extra:SetLabel(L.CLASS_RESET)
+        card.extra:SetScript("OnClick", function()
+            Class:ResetEdit(macro)
+            Say(L.CLASS_RESET_DONE)
+            ctx.refresh()
+        end)
+        card.extra:Show()
+    else
+        card.extra:Hide()
+        prev = card.edit
+    end
     card.copy:ClearAllPoints()
-    card.copy:SetPoint("RIGHT", card.show, "LEFT", -6, 0)
+    card.copy:SetPoint("RIGHT", prev, "LEFT", -6, 0)
 
     local exists = Class.FindMacro(macro.n) ~= nil
     card.copy:SetLabel(exists and L.CLASS_UPDATE_BOOK or L.CLASS_COPY_BOOK)
-    card.copy:SetButtonEnabled(canCopy)
+    card.copy:SetButtonEnabled(ctx.canCopy)
     card.copy:SetScript("OnClick", function()
         local result, reason = Class:CopyToBook(macro)
         if result == "added" then
@@ -177,7 +382,7 @@ local function FillCard(card, macro, y, canCopy, onChanged)
         else
             Say(reason or L.CLASS_FAILED)
         end
-        onChanged()
+        ctx.relabel()
     end)
 
     h = h + BTN_H + 10
@@ -213,7 +418,7 @@ local function Build(content)
         classButtons[i] = b
     end
 
-    ---------------- rechts: Unterreiter + Inhalt ----------------
+    ---------------- rechts: Unterreiter + Knoepfe + Inhalt ----------------
     local rightX = LIST_W + 14
     local subButtons = {}
     local function MakeSub(key, textKey, x, w)
@@ -226,40 +431,54 @@ local function Build(content)
         subButtons[#subButtons + 1] = b
         return b
     end
-    MakeSub("macros", "CLASS_SUB_MACROS", 0, 110)
-    local petSub = MakeSub("pet", "CLASS_SUB_PET", 116, 130)
+    MakeSub("macros", "CLASS_SUB_MACROS", 0, 100)
+    local petSub = MakeSub("pet", "CLASS_SUB_PET", 106, 120)
+
+    local langButton, newButton
+    langButton = UI.CreateButton(f, "", 170, BTN_H, function()
+        Class:SetLang(Class:Lang() == "de" and "en" or "de")
+        f.Refresh()
+    end, "default")
+    langButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    newButton = UI.CreateButton(f, L.CLASS_NEW, 130, BTN_H, function()
+        OpenEditor("new", selected, nil, function()
+            f.Refresh()
+        end)
+    end, "primary")
+    newButton:SetPoint("RIGHT", langButton, "LEFT", -6, 0)
 
     local classTitle = UI.CreateLabel(f, "", { font = "heading", size = 14 })
-    classTitle:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -6)
+    classTitle:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 10))
 
     local note = UI.CreateLabel(f, L.CLASS_NOTE, { size = 11, color = "textDim", justifyV = "TOP" })
     note:SetWordWrap(true)
-    note:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 8))
-    note:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 8))
-    note:SetHeight(30)
+    note:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 34))
+    note:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 34))
+    note:SetHeight(44)
 
     local scroll = UI.CreateScrollFrame(f)
-    scroll:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 46))
+    scroll:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 84))
     scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 
     local petLabel = UI.CreateLabel(f, L.CLASS_PET_SOON, { size = 12, color = "textDim", justifyV = "TOP" })
     petLabel:SetWordWrap(true)
-    petLabel:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 52))
-    petLabel:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 52))
+    petLabel:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 40))
+    petLabel:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 40))
     petLabel:SetHeight(40)
     petLabel:Hide()
 
     local cards = {}
+    local ctx = { token = selected, canCopy = false }
     local Relabel
 
+    -- baut alle Karten neu auf (nach Aenderungen am Inhalt)
     function f.Refresh()
         local own = (Class.PlayerClass() == selected)
         for _, b in ipairs(classButtons) do
             b:SetStyle(b.token == selected and "primary" or "ghost")
             b.label:SetTextColor(Class.ClassColor(b.token))
         end
-        local hasPet = Class.HAS_PET[selected] and true or false
-        if hasPet then
+        if Class.HAS_PET[selected] then
             petSub:Show()
         else
             petSub:Hide()
@@ -270,12 +489,21 @@ local function Build(content)
         for _, b in ipairs(subButtons) do
             b:SetStyle(b.key == sub and "primary" or "ghost")
         end
+        local de = (Class:Lang() == "de")
+        langButton:SetLabel(de and L.CLASS_LANG_DE or L.CLASS_LANG_EN)
+        note:SetText(L.CLASS_NOTE .. (de and ("  " .. L.CLASS_DE_HINT) or ""))
         classTitle:SetText(Class.ClassName(selected) .. (own and ("  |  " .. L.CLASS_YOURS) or ""))
         classTitle:SetTextColor(Class.ClassColor(selected))
+
+        ctx.token, ctx.canCopy, ctx.refresh, ctx.relabel = selected, own, f.Refresh, function()
+            Relabel()
+        end
 
         if sub == "pet" then
             scroll:Hide()
             note:Hide()
+            newButton:Hide()
+            langButton:Hide()
             petLabel:Show()
             for _, c in ipairs(cards) do
                 c:Hide()
@@ -285,31 +513,36 @@ local function Build(content)
         petLabel:Hide()
         note:Show()
         scroll:Show()
+        newButton:Show()
+        langButton:Show()
 
-        local macros = Class:Macros(selected)
+        local list = Class:List(selected)
+        f.list = list
         local y = 0
-        for i, macro in ipairs(macros) do
+        for i, macro in ipairs(list) do
             local card = cards[i]
             if not card then
                 card = CreateCard(scroll.child)
                 cards[i] = card
             end
-            y = y + FillCard(card, macro, y, own, Relabel) + CARD_GAP
+            y = y + FillCard(card, macro, y, ctx) + CARD_GAP
         end
-        for i = #macros + 1, #cards do
+        for i = #list + 1, #cards do
             cards[i]:Hide()
         end
         scroll:SetContentHeight(math.max(y, 100))
         scroll:ScrollToTop()
     end
 
-    -- Beschriftungen ("Ins Makrobuch" / "Aktualisieren") neu setzen, ohne nach oben zu springen
+    -- nur die Beschriftung "Ins Makrobuch" / "Aktualisieren" neu setzen, ohne nach oben zu springen
     function Relabel()
-        local own = (Class.PlayerClass() == selected)
+        if not f.list or sub ~= "macros" then
+            return
+        end
         local y = 0
-        for i, macro in ipairs(Class:Macros(selected)) do
-            if cards[i] and cards[i]:IsShown() and sub == "macros" then
-                y = y + FillCard(cards[i], macro, y, own, Relabel) + CARD_GAP
+        for i, macro in ipairs(f.list) do
+            if cards[i] and cards[i]:IsShown() then
+                y = y + FillCard(cards[i], macro, y, ctx) + CARD_GAP
             end
         end
     end
@@ -318,6 +551,11 @@ local function Build(content)
     f:SetScript("OnEvent", function(self)
         if self:IsVisible() and not InCombatLockdown() then
             Relabel()
+        end
+    end)
+    f:SetScript("OnHide", function()
+        if editor then
+            editor:Hide()
         end
     end)
 
