@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="FREEWOOD_CLASS_TAB" header="FREEWOOD_CLASS" category="ADDONS">
+        Freewood_ToggleTab("class")
+    </Binding>
+</Bindings>
