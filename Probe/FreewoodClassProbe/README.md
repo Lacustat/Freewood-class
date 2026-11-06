@@ -1,6 +1,6 @@
 # Freewood Class Probe
 
-**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.1.0 · Interface 16001 (World of Warcraft: Forever).
+**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.2.0 · Interface 16001 (World of Warcraft: Forever).
 
 ## Inhalt · Contents
 - [Deutsch](#deutsch)
@@ -18,7 +18,8 @@ Wegwerf-Testaddon für das spätere Modul „Klassen“ (Pet-Regler für Jäger 
 4. `/fwcp drag 1`: prüft, ob sich die Pet-Aktion aufnehmen lässt (also umsortierbar wäre).
 5. Kampftest: `/fwcp kampf 1`, dann gegen eine Puppe oder einen Gegner kämpfen. Nach 3 s schaltet es die Automatik aus, nach 6 s wieder ein; dazu jede Sekunde Fokus und Abklingzeiten.
 6. Knöpfe: unten in der Mitte erscheint eine kleine Leiste (verschiebbar). Makro im Kampf testen: `/click FWCPBtn1` und `/click FWCPBtn2` in ein Makro schreiben und drücken.
-7. `/reload`, dann liegt das Ergebnis in `WTF\Account\<KONTO>\SavedVariables\FreewoodClassProbe.lua`.
+7. **Neu in 0.2:** `/fwcp auto aus` schaltet draußen die Automatik aller Fähigkeiten aus (`an` wieder ein). `/fwcp seq 4 6 6` legt die Schritte des Knopfs `FWCPSeq` fest (Zahlen = Slots der Pet-Leiste aus `/fwcp info`; ohne Zahlen alle Fähigkeiten). Taste dafür: `/fwcp bind F` oder unter Optionen > Tastaturbelegung > „Freewood Klassen-Probe“. Mit Automatik aus im Kampf die Taste mehrmals drücken: jeder Druck löst den nächsten Schritt aus. `/fwcp tausch 4 6` testet, ob sich die Pet-Leiste umsortieren lässt.
+8. `/reload`, dann liegt das Ergebnis in `WTF\Account\<KONTO>\SavedVariables\FreewoodClassProbe.lua`.
 
 ### Befehle
 `/fwcp info` · `/fwcp funcs` · `/fwcp auto <Slot>` · `/fwcp kampf <Slot>` · `/fwcp drag <Slot>` · `/fwcp reset`
@@ -40,7 +41,8 @@ Throwaway test addon for the planned “Classes” module (pet controller for hu
 4. `/fwcp drag 1`: checks whether the pet action can be picked up (so it could be reordered).
 5. Combat test: `/fwcp kampf 1`, then fight a dummy or mob. After 3 s it turns autocast off, after 6 s on again; focus and cooldowns are logged every second.
 6. Buttons: a small bar appears at the bottom centre (movable). Test the macro in combat: write `/click FWCPBtn1` and `/click FWCPBtn2` into a macro and press it.
-7. `/reload`; the result is in `WTF\Account\<ACCOUNT>\SavedVariables\FreewoodClassProbe.lua`.
+7. **New in 0.2:** `/fwcp auto aus` turns autocast off for all abilities outside combat (`an` = on again). `/fwcp seq 4 6 6` sets the steps of the button `FWCPSeq` (numbers = pet bar slots from `/fwcp info`; without numbers all abilities). Key: `/fwcp bind F` or Options > Key Bindings > “Freewood Klassen-Probe”. With autocast off, press the key repeatedly in combat: each press fires the next step. `/fwcp tausch 4 6` tests whether the pet bar can be reordered.
+8. `/reload`; the result is in `WTF\Account\<ACCOUNT>\SavedVariables\FreewoodClassProbe.lua`.
 
 ### License
 GPL-3.0-or-later.

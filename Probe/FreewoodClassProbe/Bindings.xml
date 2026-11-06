@@ -1,0 +1,4 @@
+<Bindings>
+    <Binding name="CLICK FWCPSeq:LeftButton" header="FWCLASSPROBE" category="ADDONS">
+    </Binding>
+</Bindings>

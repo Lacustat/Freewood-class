@@ -4,6 +4,9 @@
 -- Lizenz: GPL-3.0-or-later. Autor: Lacustat.
 
 local ADDON = ...
+
+BINDING_HEADER_FWCLASSPROBE = "Freewood Klassen-Probe"
+_G["BINDING_NAME_CLICK FWCPSeq:LeftButton"] = "Schritt-Knopf (Pet-Fähigkeiten der Reihe nach)"
 local MAXLOG = 1500
 local db
 local t0 = GetTime()
@@ -26,11 +29,32 @@ local function Log(msg, quiet)
     end
 end
 
+local function Secret(v)
+    return issecretvalue and issecretvalue(v) or false
+end
+
 local function S(v)
     if v == nil then
         return "nil"
     end
+    if Secret(v) then
+        return "VERSTECKT"
+    end
     return tostring(v)
+end
+
+-- Restzeit einer Abklingzeit als Text; versteckte Werte werden benannt statt gerechnet
+local function CdText(b)
+    if not b.cdDur then
+        return ""
+    end
+    if Secret(b.cdDur) or Secret(b.cdStart) then
+        return " CD VERSTECKT"
+    end
+    if b.cdDur > 0 then
+        return string.format(" CD %.1fs von %.1f", math.max(0, b.cdStart + b.cdDur - GetTime()), b.cdDur)
+    end
+    return ""
 end
 
 local function Try(fn, ...)
@@ -96,10 +120,7 @@ local function DumpBar(tag)
         local b = BarInfo(i)
         if b then
             n = n + 1
-            local rest = ""
-            if b.cdDur and b.cdDur > 0 then
-                rest = string.format(" CD %.1fs von %.1f", math.max(0, b.cdStart + b.cdDur - GetTime()), b.cdDur)
-            end
+            local rest = CdText(b)
             Log(string.format("  [%d] %s  Token=%s Aktiv=%s AutoErlaubt=%s AutoAn=%s Nutzbar=%s%s", i, b.name, S(b.token), S(b.active), S(b.auto), S(b.autoOn), S(b.usable), rest))
         end
     end
@@ -175,6 +196,62 @@ local function MakeButtons()
     bar.hint:SetText("FWClassProbe: Knoepfe 1-" .. NBTN .. " = Pet-Aktion (ziehen zum Verschieben)")
 end
 
+
+------------------------------------------------------------------------
+-- Schritt-Knopf (wie GSE): jeder Klick/Tastendruck loest den naechsten Schritt aus.
+-- Der Zaehler laeuft in einer geschuetzten Umgebung (SecureHandler), darf also im Kampf weiterzaehlen.
+------------------------------------------------------------------------
+
+local seqBtn
+local seqSlots = {}
+
+local SEQ_SNIPPET = [[
+    local n = self:GetAttribute("n") or 0
+    if n < 1 then return end
+    local i = self:GetAttribute("i") or 1
+    if i > n then i = 1 end
+    self:SetAttribute("macrotext", self:GetAttribute("step" .. i))
+    i = i + 1
+    if i > n then i = 1 end
+    self:SetAttribute("i", i)
+]]
+
+local function MakeSeq()
+    local ok, b = Try(CreateFrame, "Button", "FWCPSeq", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
+    if not ok then
+        Log("Schritt-Knopf nicht erstellbar: " .. S(b))
+        return
+    end
+    b:SetAttribute("type", "macro")
+    b:RegisterForClicks("AnyUp")
+    local ok2, err = Try(SecureHandlerWrapScript, b, "PreClick", b, SEQ_SNIPPET)
+    Log("SecureHandlerWrapScript: " .. (ok2 and "ok" or ("FEHLER " .. S(err))), true)
+    b:HookScript("PostClick", function(self, button, down)
+        local i = self:GetAttribute("i")
+        Log(string.format("Schritt-Knopf geklickt (unten=%s): naechster Schritt=%s  Makrotext=%s", S(down), S(i), S(self:GetAttribute("macrotext"))), true)
+    end)
+    seqBtn = b
+end
+
+local function SetSeq(slots)
+    if InCombatLockdown() then
+        Log("Schritte koennen nur ausserhalb des Kampfes gesetzt werden.")
+        return
+    end
+    if not seqBtn then
+        Log("Schritt-Knopf fehlt.")
+        return
+    end
+    seqSlots = slots
+    for i, slot in ipairs(slots) do
+        seqBtn:SetAttribute("step" .. i, "/click FWCPBtn" .. slot)
+    end
+    seqBtn:SetAttribute("n", #slots)
+    seqBtn:SetAttribute("i", 1)
+    seqBtn:SetAttribute("macrotext", nil)
+    Log("Schritte gesetzt: " .. table.concat(slots, ", ") .. "  (Taste: FWCPSeq, siehe Tastenbelegung)")
+end
+
 local function RefreshButtons()
     for i, b in ipairs(buttons) do
         local info = BarInfo(i)
@@ -216,8 +293,7 @@ local function CombatSample()
     for i = 1, 12 do
         local b = BarInfo(i)
         if b then
-            local cd = (b.cdDur and b.cdDur > 0) and math.max(0, b.cdStart + b.cdDur - GetTime()) or 0
-            parts[#parts + 1] = string.format("%d:%s a%s cd%.1f", i, string.sub(b.name, 1, 8), b.autoOn and "1" or "0", cd)
+            parts[#parts + 1] = string.format("%d:%s auto=%s%s", i, string.sub(b.name, 1, 8), S(b.autoOn), CdText(b))
         end
     end
     Log(string.format("Probe Fokus %s/%s  %s", S(cur), S(max), table.concat(parts, " | ")), true)
@@ -267,6 +343,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
         Log("== Start " .. date("%d.%m.%Y %H:%M:%S") .. " ==", true)
     elseif event == "PLAYER_LOGIN" then
         MakeButtons()
+        MakeSeq()
         RefreshButtons()
         local _, _, _, build = GetBuildInfo()
         Log("Client: " .. S(select(1, GetBuildInfo())) .. " (" .. S(build) .. ")  Interface-Test, /fwcp hilfe", true)
@@ -281,6 +358,9 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     elseif event == "PLAYER_REGEN_ENABLED" then
         combat.on = false
         Log("== Kampf endet ==")
+        if seqBtn and #seqSlots > 0 then
+            seqBtn:SetAttribute("i", 1)
+        end
     elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
         Log(string.format("!! %s: Addon=%s Funktion=%s", event, S(a1), S(a2)))
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -306,6 +386,10 @@ local function Help()
     P("/fwcp funcs - welche Funktionen/Befehle es gibt")
     P("/fwcp auto <slot> - Automatik umschalten (draussen oder im Kampf)")
     P("/fwcp kampf <slot> - im naechsten Kampf nach 3 s aus, nach 6 s an")
+    P("/fwcp auto aus|an - Automatik aller Faehigkeiten draussen schalten")
+    P("/fwcp seq [slots] - Schritte des Knopfs FWCPSeq setzen, z. B. /fwcp seq 4 6 6 (ohne Zahlen: alle Faehigkeiten)")
+    P("/fwcp bind <Taste> - Taste auf FWCPSeq legen, z. B. /fwcp bind F  (auch unter Optionen > Tastaturbelegung)")
+    P("/fwcp tausch <von> <nach> - testet, ob die Pet-Leiste umsortierbar ist")
     P("/fwcp drag <slot> - testet, ob die Pet-Aktion aufnehmbar ist")
     P("/fwcp reset - Protokoll leeren; danach /reload zum Speichern")
     P("Knoepfe: /click FWCPBtn1, Rotation als Makro: /click FWCPBtn1 + /click FWCPBtn2")
@@ -322,6 +406,60 @@ SlashCmdList["FWCP"] = function(msg)
         Exists()
     elseif cmd == "auto" and slot then
         ToggleAuto(slot, "manuell")
+    elseif cmd == "auto" and (arg == "aus" or arg == "an") then
+        if InCombatLockdown() then
+            Log("Im Kampf nicht moeglich.")
+        else
+            local want = (arg == "an")
+            for i = 1, 12 do
+                local b = BarInfo(i)
+                if b and b.auto and (b.autoOn and true or false) ~= want then
+                    ToggleAuto(i, "alle " .. arg)
+                end
+            end
+            DumpBar("Leiste nach Automatik " .. arg)
+        end
+    elseif cmd == "seq" then
+        local slots = {}
+        for n in string.gmatch(msg or "", "%d+") do
+            slots[#slots + 1] = tonumber(n)
+        end
+        if #slots == 0 then
+            for i = 1, 12 do
+                local b = BarInfo(i)
+                if b and b.auto then
+                    slots[#slots + 1] = i
+                end
+            end
+        end
+        SetSeq(slots)
+    elseif cmd == "tausch" then
+        local a, b2 = string.match(msg or "", "(%d+)%s+(%d+)")
+        a, b2 = tonumber(a), tonumber(b2)
+        if InCombatLockdown() or not a or not b2 then
+            Log("Nutzung: /fwcp tausch <von> <nach>, nur ausserhalb des Kampfes.")
+        else
+            DumpBar("vor Tausch")
+            local function step(n)
+                local ok, err = Try(PickupPetAction, n)
+                Log(string.format("  PickupPetAction(%d): %s%s Cursor=%s", n, ok and "ok" or "FEHLER", ok and "" or (" " .. S(err)), S(GetCursorInfo and (GetCursorInfo()))))
+            end
+            step(a)
+            step(b2)
+            step(a)
+            ClearCursor()
+            DumpBar("nach Tausch")
+        end
+    elseif cmd == "bind" and arg ~= "" then
+        if InCombatLockdown() then
+            Log("Im Kampf nicht moeglich.")
+        else
+            local ok, err = Try(SetBindingClick, string.upper(arg), "FWCPSeq", "LeftButton")
+            Log("Taste " .. string.upper(arg) .. " -> FWCPSeq: " .. (ok and "ok" or ("FEHLER " .. S(err))))
+            if SaveBindings and GetCurrentBindingSet then
+                Try(SaveBindings, GetCurrentBindingSet())
+            end
+        end
     elseif cmd == "kampf" and slot then
         combat.slot = slot
         P("Im naechsten Kampf: Automatik von Slot " .. slot .. " nach 3 s aus, nach 6 s wieder an.")

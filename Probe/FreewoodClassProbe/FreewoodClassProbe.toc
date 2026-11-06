@@ -3,7 +3,7 @@
 ## Notes: Test addon: checks what the client allows for pet abilities (autocast, cooldowns, secure buttons). Delete after the test.
 ## Notes-deDE: Testaddon: prüft, was der Client bei Pet-Fähigkeiten erlaubt (Automatik, Abklingzeiten, sichere Knöpfe). Nach dem Test löschen.
 ## Author: Lacustat
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: FreewoodClassProbeDB
 
 Probe.lua
