@@ -441,12 +441,11 @@ local function BuildAmmoPanel(parent, rightX)
         widgets[#widgets + 1] = c
     end
 
+    -- Beschriftung und Regler sind getrennte Bausteine des Stapels (ein Zeilenrahmen ohne Breite blieb unsichtbar)
     local function Slider(key, textKey, lo, hi, step, after)
-        local row = CreateFrame("Frame", nil, child)
-        row:SetHeight(40)
-        local lab = UI.CreateLabel(row, "", { size = 12 })
-        lab:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-        local sl = UI.CreateSlider(row, 280, {
+        local lab = UI.CreateLabel(child, "", { size = 12 })
+        stack:Add(lab, { height = 16, gap = 10 })
+        local sl = UI.CreateSlider(child, 280, {
             min = lo, max = hi, step = step,
             get = function() return Ammo.Cfg()[key] end,
             set = function(v)
@@ -455,9 +454,8 @@ local function BuildAmmoPanel(parent, rightX)
             end,
         })
         sl.onText = function(v) lab:SetText(string.format(L[textKey], v)) end
-        sl:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -20)
         sl:Refresh()
-        stack:Add(row, { height = 40 })
+        stack:Add(sl, { height = 20, gap = 4 })
         widgets[#widgets + 1] = sl
     end
 
@@ -576,12 +574,11 @@ local function BuildShardPanel(parent, rightX)
         widgets[#widgets + 1] = c
     end
 
+    -- Beschriftung und Regler sind getrennte Bausteine des Stapels (ein Zeilenrahmen ohne Breite blieb unsichtbar)
     local function Slider(key, textKey, lo, hi, step, after)
-        local row = CreateFrame("Frame", nil, child)
-        row:SetHeight(40)
-        local lab = UI.CreateLabel(row, "", { size = 12 })
-        lab:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-        local sl = UI.CreateSlider(row, 280, {
+        local lab = UI.CreateLabel(child, "", { size = 12 })
+        stack:Add(lab, { height = 16, gap = 10 })
+        local sl = UI.CreateSlider(child, 280, {
             min = lo, max = hi, step = step,
             get = function() return Shards.Cfg()[key] end,
             set = function(v)
@@ -590,9 +587,8 @@ local function BuildShardPanel(parent, rightX)
             end,
         })
         sl.onText = function(v) lab:SetText(string.format(L[textKey], v)) end
-        sl:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -20)
         sl:Refresh()
-        stack:Add(row, { height = 40 })
+        stack:Add(sl, { height = 20, gap = 4 })
         widgets[#widgets + 1] = sl
     end
 
