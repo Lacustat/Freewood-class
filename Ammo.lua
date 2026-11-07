@@ -109,6 +109,13 @@ function Ammo.Room(slots, targetId, stackSize, keepFree)
     return usable * stackSize + partial, empty, partial
 end
 
+-- Nur ganze Angebotsmengen: der Haendler verkauft z. B. nur 200er-Stapel. Rundet den Platz auf volle Angebote ab.
+-- Beispiel: Platz fuer 142 bei Angebot 200 -> 0; Platz fuer 342 -> 200.
+function Ammo.WholeUnits(room, unit)
+    unit = math.max(unit or 1, 1)
+    return math.floor(math.max(room or 0, 0) / unit) * unit
+end
+
 -- Menge, die gekauft werden soll, und Kosten. units: Stueck je Kauf (Angebotsmenge), price: je Kauf
 function Ammo.Cost(need, unit, price)
     unit = math.max(unit or 1, 1)
@@ -621,6 +628,12 @@ local function PlanAndBuy(run)
     if need <= 0 then
         return Finish(run, "msg", L.AMMO_MSG_FULL)
     end
+    -- nur ganze Angebotsmengen (z. B. 200er-Stapel) kaufen, nie mehr als hineinpasst
+    local whole = Ammo.WholeUnits(need, best.unit)
+    if whole <= 0 then
+        return Finish(run, "msg", string.format(L.AMMO_MSG_NO_STACK, best.unit or 1))
+    end
+    need = whole
     local money = (GetMoney and GetMoney()) or 0
     local reserve = (cfg.reserveGold or 0) * 10000
     local fits, cost = Ammo.Affordable(need, best.unit, best.price, money, reserve)

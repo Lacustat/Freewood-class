@@ -97,6 +97,20 @@ eq(A.NextRequest(150, nil, 200, 400, -1), 200, "auf Vielfaches der Angebotsmenge
 eq(A.NextRequest(450, nil, 1, 200, 80), 80, "Vorrat des Haendlers begrenzt")
 eq(A.NextRequest(450, nil, 1, 200, 0), 0, "Haendler leer")
 
+-- Nur ganze Angebotsmengen (Haendler verkauft 200er-Stapel)
+eq(A.WholeUnits(142, 200), 0, "142 Platz, 200er Angebot: nichts")
+eq(A.WholeUnits(342, 200), 200, "342 Platz: ein Stapel")
+eq(A.WholeUnits(400, 200), 400, "400 Platz: zwei Stapel")
+eq(A.WholeUnits(399, 200), 200, "399 Platz: ein Stapel")
+eq(A.WholeUnits(37, 1), 37, "Einzelstueckangebot unveraendert")
+-- Koecher wie im Spiel: 7 x 200 + 58, 8 Plaetze, keiner frei
+local slots = {}
+for i = 1, 7 do slots[#slots + 1] = { id = 2515, count = 200 } end
+slots[#slots + 1] = { id = 2515, count = 58 }
+local room = A.Room(slots, 2515, 200, 0)
+eq(room, 142, "Platz im Koecher")
+eq(A.WholeUnits(room, 200), 0, "voller Koecher: kein Kauf")
+
 -- Geld
 eq(A.Money(12345), "1g 23s 45c", "Geldtext")
 eq(A.Money(0), "0c", "Geldtext null")
