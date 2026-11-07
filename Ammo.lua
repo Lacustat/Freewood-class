@@ -749,27 +749,47 @@ end
 ------------------------------------------------------------------------
 
 local lastEquip = 0
+local equipTried = {}      -- Item-ID -> true: je Munitionsart nur ein Versuch pro Sitzung
+
+-- Liegt schon Munition im Munitionsplatz? Mehrere Wege, weil der Client den Platz unterschiedlich meldet.
+local function SlotHasAmmo()
+    if GetInventoryItemLink and GetInventoryItemLink("player", AMMO_SLOT) then return true end
+    if GetInventoryItemID and GetInventoryItemID("player", AMMO_SLOT) then return true end
+    if GetInventoryItemCount and (tonumber(GetInventoryItemCount("player", AMMO_SLOT)) or 0) > 0 then return true end
+    return false
+end
 
 function Ammo.TryEquip()
     local cfg = Ammo.Cfg()
     if not cfg.autoEquip or InCombat() or MerchantOpen() or CursorBusy() then return end
     if select(2, UnitClass("player")) ~= "HUNTER" then return end
+    if Ammo.noEquip then return end
     local now = GetTime and GetTime() or 0
     if now - lastEquip < 2 then return end
     local scan = Ammo.Scan()
-    if not scan.needSub or scan.equipped then return end
+    if not scan.needSub or scan.equipped or SlotHasAmmo() then return end
     local best
     for _, s in ipairs(scan.stacks) do
         if not best or s.ml > best.ml or (s.ml == best.ml and s.count > best.count) then best = s end
     end
-    if not best then return end
+    if not best or equipTried[best.id] then return end
+    equipTried[best.id] = true
     lastEquip = now
     local use = (C_Container and C_Container.UseContainerItem) or _G.UseContainerItem
+    local id, count = best.id, best.count
     local ok = pcall(use, best.bag, best.slot)
-    if ok then
-        Say(string.format(L.AMMO_MSG_EQUIPPED, best.name or "?"))
-        Ammo.Log("angelegt: " .. tostring(best.name))
-    end
+    if not ok then return end
+    -- pruefen, ob es gewirkt hat; sonst gibt es auf diesem Client keinen Munitionsplatz zum Fuellen
+    Later(1, function()
+        local gone = SlotItem(best.bag, best.slot)
+        if SlotHasAmmo() or gone ~= id then
+            Say(string.format(L.AMMO_MSG_EQUIPPED, best.name or "?"))
+            Ammo.Log("angelegt: " .. tostring(best.name))
+        else
+            Ammo.noEquip = true
+            Ammo.Log("Anlegen wirkungslos, Munitionsplatz wird nicht mehr befuellt")
+        end
+    end)
 end
 
 ------------------------------------------------------------------------
