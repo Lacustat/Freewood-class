@@ -41,7 +41,7 @@ _G.Freewood = { RequireAPI = function() return true end, UI = UI, L = L, Registe
     NewModule = function(self, name, opts) opts.db = { settings = {}, custom = {}, edits = {} }; return opts end,
     AddLocale = function() end }
 local NS = {}
-for _, f in ipairs({ "Class.lua", "Ammo.lua", "ClassUI.lua" }) do
+for _, f in ipairs({ "Class.lua", "Ammo.lua", "Shards.lua", "ClassUI.lua" }) do
     local chunk = assert(loadfile(f))
     chunk("Freewood-Class", NS)
 end
@@ -54,4 +54,7 @@ clicks["AMMO_SUB"]()
 -- Knoepfe des Reiters
 clicks["AMMO_PROBE"]()
 clicks["AMMO_RESET_POS"]()
+_G.UnitClass = function() return "Hexenmeister", "WARLOCK" end
+assert(clicks["SHARD_SUB"], "Unterreiter Seelensplitter fehlt")
+clicks["SHARD_SUB"]()
 print("OK")

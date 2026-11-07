@@ -1,11 +1,12 @@
 # Freewood-Class
 
-**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.3.0 · Interface 16001 (World of Warcraft: Forever).
+**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.4.0 · Interface 16001 (World of Warcraft: Forever).
 
 ## Inhalt · Contents
 - [Deutsch](#deutsch)
 - [English](#english)
 - [Munition/Pfeile (Jäger) · Ammo/Arrows (Hunter)](#munitionpfeile-jäger--ammoarrows-hunter)
+- [Seelensplitter (Hexenmeister) · Soul Shards (Warlock)](#seelensplitter-hexenmeister--soul-shards-warlock)
 - [Tastenbelegung · Key bindings](#tastenbelegung--key-bindings)
 
 ## Deutsch
@@ -98,3 +99,18 @@ GPL-3.0, see `LICENSE`.
 - **More settings:** slots to keep free in the quiver, warnings for low or wrong ammo, put ammo into the empty ammo slot automatically (out of combat), allow buying into the normal bags when there is no quiver.
 - **Test report:** `/fwammo probe` writes what the client reports about weapon, quiver, ammo and (at a vendor) the offers to the chat and, after `/reload`, to the SavedVariables. More commands: `/fwammo buy` (start a purchase by hand), `/fwammo reset` (reset the display).
 - **Not verified in game yet:** everything here is only tested against a simulated environment (`tests/`). Please run `/fwammo probe` at a vendor first.
+
+## Seelensplitter (Hexenmeister) · Soul Shards (Warlock)
+**DE:** Unter **Klassen > Hexenmeister > Seelensplitter** (der Unterreiter erscheint nur auf der Hexenmeister-Seite).
+- **Anzeige:** Seelenbeutel-Symbol mit der Anzahl deiner Seelensplitter, standardmäßig links neben dem Spielerporträt. Mit der Maus ziehen verschiebt es (sperrbar), die Größe stellst du per Regler ein. Die Zahl wird gelb bei wenig und rot ohne Splitter.
+- **Automatisch löschen (standardmäßig aus):** Schaltest du es ein, löscht Freewood Splitter über der eingestellten Menge (Standard 20) ohne Rückfrage und meldet es im Chat. Gelöscht wird nur außerhalb des Kampfes, zuerst aus den normalen Taschen, danach aus dem Seelenbeutel. Gelöschtes ist endgültig weg.
+- **Warnung:** Im Chat, wenn die Splitter knapp werden (einstellbar).
+- **Testbericht:** `/fwshard probe` schreibt Taschen, Beutelklassen und Splitter-Stapel in den Chat und nach `/reload` in die SavedVariables. Weitere Befehle: `/fwshard clean` (Aufräumen anstoßen), `/fwshard reset` (Anzeige zurücksetzen).
+- **Noch nicht im Spiel geprüft:** Item-ID des Splitters, Seelenbeutel-Erkennung und Löschen sind bisher nur mit gespielter Umgebung getestet. Bitte zuerst `/fwshard probe` ausführen.
+
+**EN:** Under **Classes > Warlock > Soul Shards** (the sub-tab appears on the Warlock page only).
+- **Display:** a soul bag icon with your soul shard count, by default left of the player portrait. Drag to move (lockable), size via slider. The number turns yellow when low and red with none.
+- **Delete automatically (off by default):** when on, Freewood deletes shards above the set amount (default 20) without asking and reports it in chat. Only out of combat, normal bags first, then the soul bag. Deleted items are gone for good.
+- **Warning:** chat warning when shards run low (adjustable).
+- **Test report:** `/fwshard probe` writes bags, bag classes and shard stacks to the chat and, after `/reload`, to the SavedVariables. Other commands: `/fwshard clean`, `/fwshard reset`.
+- **Not yet verified in game:** shard item ID, soul bag detection and deletion are only tested with a simulated environment so far. Please run `/fwshard probe` first.

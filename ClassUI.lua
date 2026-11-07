@@ -530,6 +530,128 @@ local function BuildAmmoPanel(parent, rightX)
     return panel
 end
 
+------------------------------------------------------------------------
+-- Unterreiter "Seelensplitter" (Hexenmeister)
+------------------------------------------------------------------------
+
+local function BuildShardPanel(parent, rightX)
+    local Shards = NS.Shards
+    local L = FW.L
+    local panel = CreateFrame("Frame", nil, parent)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", rightX, -(BTN_H + 10))
+    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    panel:Hide()
+    if not Shards then
+        return panel
+    end
+
+    local scroll = UI.CreateScrollFrame(panel)
+    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+    local child = scroll.child
+    local stack = UI.CreateStack(child, { gap = 8 })
+    local widgets = {}
+
+    local function Heading(text)
+        local h = UI.CreateLabel(child, text, { font = "heading", size = 14, color = "goldLight" })
+        stack:Add(h, { gap = 12, fit = true })
+        return h
+    end
+
+    Heading(L.AMMO_STATUS)
+    local status = UI.CreateLabel(child, "", { size = 12, justifyV = "TOP" })
+    status:SetWordWrap(true)
+    stack:Add(status, { fit = true })
+
+    Heading(L.AMMO_SETTINGS)
+
+    local function Check(key, textKey, after)
+        local c = UI.CreateCheckbox(child, L[textKey], function()
+            return Shards.Cfg()[key] and true or false
+        end, function(v)
+            Shards.Cfg()[key] = v and true or false
+            if after then after() end
+        end)
+        stack:Add(c, { fit = true })
+        widgets[#widgets + 1] = c
+    end
+
+    local function Slider(key, textKey, lo, hi, step, after)
+        local row = CreateFrame("Frame", nil, child)
+        row:SetHeight(40)
+        local lab = UI.CreateLabel(row, "", { size = 12 })
+        lab:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+        local sl = UI.CreateSlider(row, 280, {
+            min = lo, max = hi, step = step,
+            get = function() return Shards.Cfg()[key] end,
+            set = function(v)
+                Shards.Cfg()[key] = v
+                if after then after() end
+            end,
+        })
+        sl.onText = function(v) lab:SetText(string.format(L[textKey], v)) end
+        sl:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -20)
+        sl:Refresh()
+        stack:Add(row, { height = 40 })
+        widgets[#widgets + 1] = sl
+    end
+
+    local function Redraw() Shards.ApplyDisplay() end
+    local function Clean() Shards.Cleanup() end
+
+    Check("autoDelete", "SHARD_AUTO_DELETE", Clean)
+    Slider("keep", "SHARD_KEEP", 0, 40, 1, Clean)
+    Check("warnLow", "SHARD_WARN_LOW", Redraw)
+    Slider("lowAt", "SHARD_LOW_AT", 0, 10, 1, Redraw)
+    Check("show", "SHARD_SHOW", Redraw)
+    Check("locked", "SHARD_LOCK")
+    Slider("size", "SHARD_SIZE", 24, 128, 2, Redraw)
+
+    local reset = UI.CreateButton(child, L.AMMO_RESET_POS, 200, BTN_H, function()
+        Shards.ResetPosition()
+    end, "default")
+    stack:Add(reset, { gap = 12, height = BTN_H })
+    local probe = UI.CreateButton(child, L.AMMO_PROBE, 200, BTN_H, function()
+        Shards.Probe()
+    end, "default")
+    stack:Add(probe, { gap = 6, height = BTN_H })
+    local hint = UI.CreateLabel(child, L.AMMO_PROBE_HINT, { size = 11, color = "textDim" })
+    stack:Add(hint, { fit = true })
+
+    local function Layout()
+        stack:Layout()
+        scroll:SetContentHeight(math.max((stack.height or 0) + 20, 100))
+    end
+    stack.onHeight = function()
+        scroll:SetContentHeight(math.max((stack.height or 0) + 20, 100))
+    end
+
+    function panel.Refresh(isYours)
+        local lines = {}
+        if not isYours then
+            lines[#lines + 1] = L.SHARD_NOT_YOURS
+        else
+            local scan = Shards.Scan()
+            lines[#lines + 1] = string.format(L.SHARD_TOTAL, scan.total)
+            if #scan.soulBags > 0 then
+                lines[#lines + 1] = string.format(L.SHARD_BAGS, scan.soulSlots, scan.soulFree)
+            else
+                lines[#lines + 1] = L.SHARD_NO_BAG
+            end
+        end
+        status:SetText(table.concat(lines, "\n"))
+        for _, w in ipairs(widgets) do
+            w:Refresh()
+        end
+        Layout()
+    end
+
+    panel:SetScript("OnSizeChanged", function()
+        Layout()
+    end)
+    return panel
+end
+
 local function Build(content)
     local L = FW.L
     local f = CreateFrame("Frame", nil, content)
@@ -570,6 +692,8 @@ local function Build(content)
     local petSub = MakeSub("pet", "CLASS_SUB_PET", 106, 120)
     local ammoSub = MakeSub("ammo", "AMMO_SUB", 232, 150)
     local ammoPanel = BuildAmmoPanel(f, rightX)
+    local shardSub = MakeSub("shards", "SHARD_SUB", 232, 150)
+    local shardPanel = BuildShardPanel(f, rightX)
 
     local langButton, newButton
     langButton = UI.CreateButton(f, "", 170, BTN_H, function()
@@ -631,10 +755,19 @@ local function Build(content)
                 sub = "macros"
             end
         end
+        if selected == "WARLOCK" then
+            shardSub:Show()
+        else
+            shardSub:Hide()
+            if sub == "shards" then
+                sub = "macros"
+            end
+        end
         for _, b in ipairs(subButtons) do
             b:SetStyle(b.key == sub and "primary" or "ghost")
         end
         ammoPanel:Hide()
+        shardPanel:Hide()
         local de = (Class:Lang() == "de")
         langButton:SetLabel(de and L.CLASS_LANG_DE or L.CLASS_LANG_EN)
         note:SetText(L.CLASS_NOTE .. (de and ("  " .. L.CLASS_DE_HINT) or ""))
@@ -656,6 +789,19 @@ local function Build(content)
             end
             ammoPanel:Show()
             ammoPanel.Refresh(own)
+            return
+        end
+        if sub == "shards" then
+            scroll:Hide()
+            note:Hide()
+            newButton:Hide()
+            langButton:Hide()
+            petLabel:Hide()
+            for _, c in ipairs(cards) do
+                c:Hide()
+            end
+            shardPanel:Show()
+            shardPanel.Refresh(own)
             return
         end
         if sub == "pet" then
