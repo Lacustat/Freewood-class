@@ -1,10 +1,11 @@
 # Freewood-Class
 
-**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.2.1 · Interface 16001 (World of Warcraft: Forever).
+**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.3.0 · Interface 16001 (World of Warcraft: Forever).
 
 ## Inhalt · Contents
 - [Deutsch](#deutsch)
 - [English](#english)
+- [Munition/Pfeile (Jäger) · Ammo/Arrows (Hunter)](#munitionpfeile-jäger--ammoarrows-hunter)
 - [Tastenbelegung · Key bindings](#tastenbelegung--key-bindings)
 
 ## Deutsch
@@ -76,3 +77,24 @@ GPL-3.0, see `LICENSE`.
 ## Tastenbelegung · Key bindings
 **DE:** Unter Optionen > Tastaturbelegung gibt es einen eigenen Abschnitt für dieses Modul. Dort lässt sich eine Taste zum Öffnen und Schließen des Reiters belegen (zum Beispiel J für die Gilde). Ist der Reiter schon offen, schließt dieselbe Taste das Fenster. Nach der Installation einmal das Spiel neu starten, damit die neue Datei Bindings.xml gelesen wird.
 **EN:** Options > Key Bindings has its own section for this module. Bind a key to open and close the tab (for example J for the guild). If the tab is already open, the same key closes the window. Restart the game once after installing so the new Bindings.xml file is read.
+
+## Munition/Pfeile (Jäger) · Ammo/Arrows (Hunter)
+**DE:** Unter **Klassen > Jäger > Munition/Pfeile** (der Unterreiter erscheint nur auf der Jäger-Seite).
+- **Automatisch kaufen:** Öffnest du einen Händler, der Munition für deine Fernkampfwaffe verkauft (Bogen und Armbrust: Pfeile, Gewehr: Kugeln), füllt Freewood den Köcher oder Munitionsbeutel komplett. Gekauft wird die beste Munition, die zu deiner Stufe passt (Stufen 1, 10, 25, 40, 50, 60).
+- **Hat der Händler nichts für deine Stufe**, fragt Freewood, ob die beste angebotene Munition gekauft werden soll (Ja/Nein).
+- **Alte Munition:** Gibt es bessere Munition, fragt Freewood, ob die alte gelöscht werden soll. Munition lässt sich nicht verkaufen, Löschen ist endgültig. Es wird nur schwächere Munition derselben Art gelöscht, und nur nach deinem Ja.
+- **Kosten:** Vor dem Kauf zeigt ein Fenster die ungefähren Kosten (abschaltbar, standardmäßig an). Es wird nie mehr Gold ausgegeben, als du hast, abzüglich der einstellbaren Reserve.
+- **Anzeige:** Köcher oder Munitionsbeutel mit der Munitionsmenge, standardmäßig links neben dem Spielerporträt. Mit der Maus ziehen verschiebt sie (sperrbar), die Größe stellst du per Regler ein. Die Zahl wird gelb bei wenig und rot ohne Munition.
+- **Weitere Einstellungen:** Plätze im Köcher freilassen, Warnung bei wenig oder falscher Munition, Munition automatisch in den leeren Munitionsplatz legen (außerhalb des Kampfes), Kauf in die normalen Taschen erlauben, wenn kein Köcher da ist.
+- **Testbericht:** `/fwammo probe` schreibt, was der Client über Waffe, Köcher, Munition und (am Händler) die Angebote meldet, in den Chat und nach `/reload` in die SavedVariables. Weitere Befehle: `/fwammo buy` (Kauf von Hand anstoßen), `/fwammo reset` (Anzeige zurücksetzen).
+- **Noch nicht im Spiel geprüft:** Alles hier ist bisher nur mit gespielter Umgebung getestet (`tests/`). Bitte zuerst am Händler `/fwammo probe` ausführen.
+
+**EN:** Under **Classes > Hunter > Ammo/Arrows** (the sub-tab appears on the Hunter page only).
+- **Automatic buying:** When you open a vendor that sells ammo for your ranged weapon (bow and crossbow: arrows, gun: bullets), Freewood fills the quiver or ammo pouch completely, buying the best ammo that fits your level (tiers 1, 10, 25, 40, 50, 60).
+- **If the vendor has nothing for your level**, Freewood asks whether to buy the best ammo offered (Yes/No).
+- **Old ammo:** When better ammo can be bought, Freewood asks whether to delete the old ammo. Ammo cannot be sold, deleting is permanent. Only weaker ammo of the same kind is deleted, and only after your yes.
+- **Cost:** A window shows the approximate cost before buying (can be turned off, on by default). Freewood never spends more gold than you have, minus the reserve you set.
+- **Display:** Quiver or ammo pouch with the ammo count, by default left of the player portrait. Drag with the mouse to move it (lockable), set the size with the slider. The number turns yellow when low and red with no ammo.
+- **More settings:** slots to keep free in the quiver, warnings for low or wrong ammo, put ammo into the empty ammo slot automatically (out of combat), allow buying into the normal bags when there is no quiver.
+- **Test report:** `/fwammo probe` writes what the client reports about weapon, quiver, ammo and (at a vendor) the offers to the chat and, after `/reload`, to the SavedVariables. More commands: `/fwammo buy` (start a purchase by hand), `/fwammo reset` (reset the display).
+- **Not verified in game yet:** everything here is only tested against a simulated environment (`tests/`). Please run `/fwammo probe` at a vendor first.

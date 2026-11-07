@@ -395,6 +395,141 @@ end
 -- Reiter
 ------------------------------------------------------------------------
 
+------------------------------------------------------------------------
+-- Unterreiter "Munition/Pfeile" (Jaeger)
+------------------------------------------------------------------------
+
+local function BuildAmmoPanel(parent, rightX)
+    local Ammo = NS.Ammo
+    local L = FW.L
+    local panel = CreateFrame("Frame", nil, parent)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", rightX, -(BTN_H + 10))
+    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    panel:Hide()
+    if not Ammo then
+        return panel
+    end
+
+    local scroll = UI.CreateScrollFrame(panel)
+    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+    local child = scroll.child
+    local stack = UI.CreateStack(child, { gap = 8 })
+    local widgets = {}
+
+    local function Heading(text)
+        local h = UI.CreateLabel(child, text, { font = "heading", size = 14, color = "goldLight" })
+        stack:Add(h, { gap = 12, fit = true })
+        return h
+    end
+
+    Heading(L.AMMO_STATUS)
+    local status = UI.CreateLabel(child, "", { size = 12, justifyV = "TOP" })
+    status:SetWordWrap(true)
+    stack:Add(status, { fit = true })
+
+    Heading(L.AMMO_SETTINGS)
+
+    local function Check(key, textKey, after)
+        local c = UI.CreateCheckbox(child, L[textKey], function()
+            return Ammo.Cfg()[key] and true or false
+        end, function(v)
+            Ammo.Cfg()[key] = v and true or false
+            if after then after() end
+        end)
+        stack:Add(c, { fit = true })
+        widgets[#widgets + 1] = c
+    end
+
+    local function Slider(key, textKey, lo, hi, step, after)
+        local row = CreateFrame("Frame", nil, child)
+        row:SetHeight(40)
+        local lab = UI.CreateLabel(row, "", { size = 12 })
+        lab:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+        local sl = UI.CreateSlider(row, 280, {
+            min = lo, max = hi, step = step,
+            get = function() return Ammo.Cfg()[key] end,
+            set = function(v)
+                Ammo.Cfg()[key] = v
+                if after then after() end
+            end,
+        })
+        sl.onText = function(v) lab:SetText(string.format(L[textKey], v)) end
+        sl:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -20)
+        sl:Refresh()
+        stack:Add(row, { height = 40 })
+        widgets[#widgets + 1] = sl
+    end
+
+    local function Redraw() Ammo.ApplyDisplay() end
+
+    Check("autoBuy", "AMMO_AUTO_BUY")
+    Check("confirmCost", "AMMO_CONFIRM")
+    Check("askReplace", "AMMO_ASK_REPLACE")
+    Check("autoEquip", "AMMO_AUTO_EQUIP")
+    Check("allowBags", "AMMO_ALLOW_BAGS")
+    Slider("bagStacks", "AMMO_BAG_STACKS", 1, 5, 1)
+    Slider("keepFree", "AMMO_KEEP_FREE", 0, 6, 1)
+    Slider("reserveGold", "AMMO_RESERVE", 0, 100, 1)
+    Check("warnLow", "AMMO_WARN_LOW", Redraw)
+    Slider("lowWarn", "AMMO_LOW_AT", 20, 600, 20, Redraw)
+    Check("warnWrong", "AMMO_WARN_WRONG", Redraw)
+    Check("show", "AMMO_SHOW", Redraw)
+    Check("locked", "AMMO_LOCK")
+    Slider("size", "AMMO_SIZE", 24, 128, 2, Redraw)
+
+    local reset = UI.CreateButton(child, L.AMMO_RESET_POS, 200, BTN_H, function()
+        Ammo.ResetPosition()
+    end, "default")
+    stack:Add(reset, { gap = 12, height = BTN_H })
+    local probe = UI.CreateButton(child, L.AMMO_PROBE, 200, BTN_H, function()
+        Ammo.Probe()
+    end, "default")
+    stack:Add(probe, { gap = 6, height = BTN_H })
+    local hint = UI.CreateLabel(child, L.AMMO_PROBE_HINT, { size = 11, color = "textDim" })
+    stack:Add(hint, { fit = true })
+
+    local function Layout()
+        stack:Layout()
+        scroll:SetContentHeight(math.max((stack.height or 0) + 20, 100))
+    end
+    stack.onHeight = function()
+        scroll:SetContentHeight(math.max((stack.height or 0) + 20, 100))
+    end
+
+    function panel.Refresh(isYours)
+        local lines = {}
+        if not isYours then
+            lines[#lines + 1] = L.AMMO_NOT_YOURS
+        else
+            local scan = Ammo.Scan()
+            if scan.needSub then
+                lines[#lines + 1] = string.format(L.AMMO_WEAPON, (scan.weapon and scan.weapon.name) or "?", Ammo.SubName(scan.needSub))
+            else
+                lines[#lines + 1] = L.AMMO_NO_WEAPON
+            end
+            if #scan.containers > 0 then
+                lines[#lines + 1] = string.format(L.AMMO_BAGS, scan.size, scan.free)
+            else
+                lines[#lines + 1] = L.AMMO_NO_BAG
+            end
+            lines[#lines + 1] = string.format(L.AMMO_TOTAL, scan.total)
+            local lvl = UnitLevel("player") or 1
+            lines[#lines + 1] = string.format(L.AMMO_BEST_FOR, lvl, Ammo.TierFor(lvl))
+        end
+        status:SetText(table.concat(lines, "\n"))
+        for _, w in ipairs(widgets) do
+            w:Refresh()
+        end
+        Layout()
+    end
+
+    panel:SetScript("OnSizeChanged", function()
+        Layout()
+    end)
+    return panel
+end
+
 local function Build(content)
     local L = FW.L
     local f = CreateFrame("Frame", nil, content)
@@ -433,6 +568,8 @@ local function Build(content)
     end
     MakeSub("macros", "CLASS_SUB_MACROS", 0, 100)
     local petSub = MakeSub("pet", "CLASS_SUB_PET", 106, 120)
+    local ammoSub = MakeSub("ammo", "AMMO_SUB", 232, 150)
+    local ammoPanel = BuildAmmoPanel(f, rightX)
 
     local langButton, newButton
     langButton = UI.CreateButton(f, "", 170, BTN_H, function()
@@ -486,9 +623,18 @@ local function Build(content)
                 sub = "macros"
             end
         end
+        if selected == "HUNTER" then
+            ammoSub:Show()
+        else
+            ammoSub:Hide()
+            if sub == "ammo" then
+                sub = "macros"
+            end
+        end
         for _, b in ipairs(subButtons) do
             b:SetStyle(b.key == sub and "primary" or "ghost")
         end
+        ammoPanel:Hide()
         local de = (Class:Lang() == "de")
         langButton:SetLabel(de and L.CLASS_LANG_DE or L.CLASS_LANG_EN)
         note:SetText(L.CLASS_NOTE .. (de and ("  " .. L.CLASS_DE_HINT) or ""))
@@ -499,6 +645,19 @@ local function Build(content)
             Relabel()
         end
 
+        if sub == "ammo" then
+            scroll:Hide()
+            note:Hide()
+            newButton:Hide()
+            langButton:Hide()
+            petLabel:Hide()
+            for _, c in ipairs(cards) do
+                c:Hide()
+            end
+            ammoPanel:Show()
+            ammoPanel.Refresh(own)
+            return
+        end
         if sub == "pet" then
             scroll:Hide()
             note:Hide()

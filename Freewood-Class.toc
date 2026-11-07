@@ -3,7 +3,7 @@
 ## Notes: Tab "Classes" with one page per class: ready-made macros you can copy into your macro book with one click.
 ## Notes-deDE: Reiter "Klassen" mit einer Seite je Klasse: fertige Makros, die du mit einem Klick ins Makrobuch kopierst.
 ## Author: Lacustat
-## Version: 0.2.1
+## Version: 0.3.0
 ## Dependencies: Freewood-Core
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 
@@ -11,5 +11,6 @@ Locales.lua
 Translate.lua
 MacroData.lua
 Class.lua
+Ammo.lua
 ClassUI.lua
 Bindings.lua
