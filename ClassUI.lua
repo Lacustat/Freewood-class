@@ -724,6 +724,7 @@ local function Build(content)
     petLabel:SetHeight(40)
     petLabel:Hide()
 
+    local petXP                       -- Einstellungen des Begleiter-Erfahrungsbalkens (Core), erst bei Bedarf gebaut
     local cards = {}
     local ctx = { token = selected, canCopy = false }
     local Relabel
@@ -764,6 +765,7 @@ local function Build(content)
         end
         ammoPanel:Hide()
         shardPanel:Hide()
+        if petXP then petXP:Hide() end
         local de = (Class:Lang() == "de")
         langButton:SetLabel(de and L.CLASS_LANG_DE or L.CLASS_LANG_EN)
         note:SetText(L.CLASS_NOTE .. (de and ("  " .. L.CLASS_DE_HINT) or ""))
@@ -805,12 +807,30 @@ local function Build(content)
             note:Hide()
             newButton:Hide()
             langButton:Hide()
-            petLabel:Show()
             for _, c in ipairs(cards) do
                 c:Hide()
             end
+            -- 0.5.0: Jäger: Einstellungen des Begleiter-Erfahrungsbalkens aus dem Core (FW.PetXP, ab Core 0.68.1)
+            local px = FW.PetXP
+            if selected == "HUNTER" and px and px.BuildPanel then
+                if not petXP then petXP = px.BuildPanel(f, 360) end
+                petXP:ClearAllPoints()
+                petXP:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 40))
+                petXP:Refresh()
+                petXP:Show()
+                petLabel:ClearAllPoints()
+                petLabel:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 60 + petXP.fwHeight))
+                petLabel:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 60 + petXP.fwHeight))
+            else
+                if petXP then petXP:Hide() end
+                petLabel:ClearAllPoints()
+                petLabel:SetPoint("TOPLEFT", f, "TOPLEFT", rightX, -(BTN_H + 40))
+                petLabel:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(BTN_H + 40))
+            end
+            petLabel:Show()
             return
         end
+        if petXP then petXP:Hide() end
         petLabel:Hide()
         note:Show()
         scroll:Show()

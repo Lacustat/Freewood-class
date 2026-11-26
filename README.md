@@ -1,6 +1,6 @@
 # Freewood-Class
 
-**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.4.4 · Interface 16001 (World of Warcraft: Forever).
+**Deutsch & English · German & English.** Autor · Author: Lacustat. Version 0.5.0 · Interface 16001 (World of Warcraft: Forever).
 
 ## Inhalt · Contents
 - [Deutsch](#deutsch)
@@ -15,6 +15,7 @@
 Der Reiter **Klassen** im Freewood-Fenster (`/fw`). Links stehen die neun Klassen, rechts die Unterreiter **Makros** und (für Jäger und Hexenmeister) **Pet-Regler**. Die Makros sind aus Classic-Era-Anleitungen gesammelt (Quellen in `docs/Makros-Sammlung.md`) und auf Forever noch nicht getestet.
 
 ### Funktionen
+- Ab 0.5.0: Jäger, Unterreiter **Pet-Regler**: Einstellungen des Begleiter-Erfahrungsbalkens aus dem Core (an/aus, im Kampf sichtbar, Breite, Höhe, zurück in die Mitte). Braucht Core 0.68.1.
 - 59 fertige Makros für alle Klassen, jeweils mit Erklärung und Makrotext.
 - **Ins Makrobuch**: legt das Makro an (zuerst bei den Charaktermakros, sonst bei den Allgemeinen). Ein gleichnamiges Makro wird aktualisiert statt doppelt angelegt. Nur für die Klasse, die du spielst, und nicht im Kampf.
 - **Text zeigen**: öffnet den Makrotext zum Kopieren (Strg+C), auch für andere Klassen.
@@ -49,6 +50,7 @@ GPL-3.0, siehe `LICENSE`.
 The **Classes** tab in the Freewood window (`/fw`). The nine classes are on the left; on the right are the sub-tabs **Macros** and (for hunters and warlocks) **Pet controller**. The macros are collected from Classic Era guides (sources in `docs/Makros-Sammlung.md`) and not tested on Forever yet.
 
 ### Features
+- Since 0.5.0: Hunter, sub-tab **Pet controller**: settings of the pet experience bar from the Core (on/off, visible in combat, width, height, back to the centre). Needs Core 0.68.1.
 - 59 ready-made macros for all classes, each with an explanation and the macro text.
 - **Add to macro book**: creates the macro (character macros first, then general). A macro with the same name is updated instead of duplicated. Only for the class you play and not in combat.
 - **Show text**: opens the macro text for copying (Ctrl+C), also for other classes.

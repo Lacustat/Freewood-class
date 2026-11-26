@@ -40,6 +40,10 @@ local L = setmetatable({}, { __index = function(_, k) return k end })
 _G.Freewood = { RequireAPI = function() return true end, UI = UI, L = L, RegisterEvent = function() end,
     NewModule = function(self, name, opts) opts.db = { settings = {}, custom = {}, edits = {} }; return opts end,
     AddLocale = function() end }
+-- 0.5.0: Begleiter-Erfahrungsbalken aus dem Core auf der Seite Pet-Regler (nur Jäger)
+local built = 0
+_G.Freewood.PetXP = { BuildPanel = function() built = built + 1
+    local p = Proxy(); rawset(p, "fwHeight", 200); return p end }
 local NS = {}
 for _, f in ipairs({ "Class.lua", "Ammo.lua", "Shards.lua", "ClassUI.lua" }) do
     local chunk = assert(loadfile(f))
@@ -54,6 +58,11 @@ clicks["AMMO_SUB"]()
 -- Knoepfe des Reiters
 clicks["AMMO_PROBE"]()
 clicks["AMMO_RESET_POS"]()
+assert(clicks["CLASS_SUB_PET"], "Unterreiter Pet-Regler fehlt")
+clicks["CLASS_SUB_PET"]()
+assert(built == 1, "Jäger: Einstellungen des Erfahrungsbalkens eingebaut")
+clicks["CLASS_SUB_PET"]()
+assert(built == 1, "nur einmal gebaut")
 _G.UnitClass = function() return "Hexenmeister", "WARLOCK" end
 assert(clicks["SHARD_SUB"], "Unterreiter Seelensplitter fehlt")
 clicks["SHARD_SUB"]()
