@@ -4,6 +4,7 @@
 ## Notes-deDE: Reiter "Klassen" mit einer Seite je Klasse: fertige Makros, die du mit einem Klick ins Makrobuch kopierst.
 ## Author: Lacustat
 ## Version: 0.5.0
+## X-Curse-Project-ID: 1870794
 ## Dependencies: Freewood-Core
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 
