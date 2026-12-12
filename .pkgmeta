@@ -1,0 +1,6 @@
+package-as: Freewood-Class
+
+ignore:
+  - tests
+  - docs
+  - Probe
